@@ -5,11 +5,11 @@ Currently in Scouting, a software called Blackpug is used for event management, 
 
 ## Trailhead
 
-Trailhead is the browser-based implementation of the Blackpug substitute specified in the CS445 SRS, system models, architecture worksheet, and story-to-spec worksheet. It supports current browsers on Windows and mobile. It uses Node.js 24 and its built-in SQLite module, with no packages to install.
+Trailhead is the browser-based implementation of the Blackpug substitute specified in the CS445 SRS, system models, architecture worksheet, and story-to-spec worksheet. It supports current browsers on Windows and mobile. It uses Node.js 22.22.1 or newer in the 22 series, or Node.js 24 and later. It uses the built-in SQLite module, with no packages to install.
 
 ### Run the sample workflow
 
-From the repository root with Node.js 24 or later:
+From the repository root with a supported Node.js version:
 
 ```sh
 DEMO_MODE=1 npm start

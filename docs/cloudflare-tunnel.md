@@ -4,7 +4,7 @@ These steps assume your domain is active in Cloudflare and your existing tunnel 
 
 ## Start Trailhead on your server
 
-1. On the server, check out the branch containing Trailhead and confirm `node --version` reports Node.js 24 or later. Run these commands from the checkout root.
+1. On the server, check out the branch containing Trailhead and confirm `node --version` reports Node.js 22.22.1 or newer in the 22 series, or Node.js 24 or later. Run these commands from the checkout root.
 2. Create the private configuration file.
 
    ```sh
