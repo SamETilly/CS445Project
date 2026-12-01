@@ -21,9 +21,47 @@ const files = new Map([
   ['/camp.webp', ['camp.webp', 'image/webp']]
 ].map(([path, [file, type]]) => [path, { type, data: readFileSync(new URL('public/' + file, import.meta.url)) }]))
 
-function makeUser(name, email, password, role) {
+function passwordCredentials(password) {
   const salt = randomBytes(16).toString('hex')
-  return { id: randomUUID(), name, email, role, salt, hash: passwordHash(password, salt).toString('hex') }
+  return { salt, hash: passwordHash(password, salt).toString('hex') }
+}
+
+function makeUser(name, email, password, role) {
+  return { id: randomUUID(), name, email, role, ...passwordCredentials(password) }
+}
+
+function manageCounselor(state, admin, action, input) {
+  requireRule(admin.role === 'admin', 'Only administrators can manage counselor accounts.', 403)
+  const creating = action === 'counselor-create'
+  const account = creating ? { id: randomUUID(), role: 'counselor' } :
+    state.users.find(user => user.id === input.id && user.role === 'counselor')
+  requireRule(account, 'Counselor account not found.', 404)
+  requireRule(!account.demo || account.demoManaged, 'The sample counselor account is reserved for switching demo roles.', 403)
+  if (action === 'counselor-delete') {
+    state.sessions = state.sessions.filter(session => session.user !== account.id)
+    state.users = state.users.filter(user => user.id !== account.id)
+    for (const session of state.classes) {
+      if (session.counselor === account.id) session.counselor = null
+    }
+    return 'Counselor account deleted. Class records were kept.'
+  }
+  const username = field(input.username, 'Username', 40).toLowerCase()
+  requireRule(/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username), 'Use a username of 3–40 characters with letters, numbers, periods, underscores, or hyphens.')
+  requireRule(!state.users.some(user => user.username === username && user.id !== account.id), 'This username is already in use.', 409)
+  const name = field(input.name, 'Counselor name')
+  const password = input.password ?? ''
+  requireRule(typeof password === 'string' && ((password === '' && !creating) || (password.length >= 12 && password.length <= 256)),
+    'Use a password of 12–256 characters.')
+  Object.assign(account, { name, username })
+  delete account.email
+  if (password) Object.assign(account, passwordCredentials(password))
+  if (creating) {
+    if (demo) Object.assign(account, { demo: true, demoManaged: true })
+    state.users.push(account)
+  } else if (password) {
+    state.sessions = state.sessions.filter(session => session.user !== account.id)
+  }
+  return creating ? 'Counselor account created.' : 'Counselor account updated.'
 }
 
 const existingUsers = store.load().users
@@ -90,30 +128,33 @@ async function handle(request, response) {
         let account
         if (path === '/api/demo') {
           requireRule(demo, 'Demo access is disabled.', 403)
-          account = current.users.find(item => item.demo && item.role === input.role)
+          account = current.users.find(item => item.demo && !item.demoManaged && item.role === input.role)
           requireRule(account, 'Choose a demo role.')
         } else {
-          const email = field(input.email, 'Email').toLowerCase()
           const password = input.password
           requireRule(typeof password === 'string' && password.length > 0 && password.length <= 256, 'Enter a password of up to 256 characters.')
           if (path === '/api/signup') {
+            const email = field(input.email, 'Email').toLowerCase()
             requireRule(!demo, 'Create personal accounts in a live Trailhead instance.', 403)
             requireRule(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Enter a valid email address.')
             requireRule(password.length >= 12, 'Use a password with at least 12 characters.')
             requireRule(!current.users.some(item => item.email === email), 'This email is already in use.', 409)
             const role = input.role || 'parent'
-            requireRule(['parent', 'counselor', 'admin'].includes(role), 'Choose an account type.')
-            if (role !== 'parent') {
-              const code = process.env[role === 'admin' ? 'ADMIN_SIGNUP_CODE' : 'COUNSELOR_SIGNUP_CODE']
+            requireRule(role !== 'counselor', 'Ask an administrator to create your counselor account.', 403)
+            requireRule(['parent', 'admin'].includes(role), 'Choose an account type.')
+            if (role === 'admin') {
+              const code = process.env.ADMIN_SIGNUP_CODE
               requireRule(code && typeof input.code === 'string' &&
                 timingSafeEqual(Buffer.from(tokenHash(input.code), 'hex'), Buffer.from(tokenHash(code), 'hex')), 'A valid staff invitation code is required.', 403)
             }
             account = makeUser(field(input.name, 'Name'), email, password, role)
             current.users.push(account)
           } else {
-            account = current.users.find(item => !item.demo && item.email === email)
+            const login = field(input.login ?? input.email, 'Email or username').toLowerCase()
+            account = current.users.find(item => (!item.demo || item.demoManaged) &&
+              (item.role === 'counselor' ? item.username === login : item.email === login))
             const calculated = passwordHash(password, account?.salt ?? 'absent')
-            requireRule(account && timingSafeEqual(calculated, Buffer.from(account.hash, 'hex')), 'Email or password is incorrect.', 401)
+            requireRule(account && timingSafeEqual(calculated, Buffer.from(account.hash, 'hex')), 'Email, username, or password is incorrect.', 401)
           }
         }
         current.sessions = (current.sessions ?? []).filter(item => item.until > now && item.hash !== hash)
@@ -138,6 +179,9 @@ async function handle(request, response) {
       const { action, ...input } = await body(request)
       const result = store.update(current => {
         requireRule(current.sessions.some(item => item.hash === hash && item.until > Date.now()), 'Sign in to continue.', 401)
+        if (['counselor-create', 'counselor-update', 'counselor-delete'].includes(action)) {
+          return manageCounselor(current, user, action, input)
+        }
         return mutate(current, user, action, input)
       })
       return json(response, 200, { message: result, dashboard: dashboard(store.load(), user) })

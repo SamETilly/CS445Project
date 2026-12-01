@@ -23,7 +23,11 @@ In Windows PowerShell, set `$env:DEMO_MODE = '1'` before running `npm start`. Op
 
 ### Run with real accounts
 
-Start without `DEMO_MODE`. Parent and leader accounts can sign up. To enable staff registration, configure strong, private values for `ADMIN_SIGNUP_CODE` and `COUNSELOR_SIGNUP_CODE` on the server and distribute them to authorized staff. An event is managed by its creator, and counselors can edit only their assigned classes. On-site participant records created by an administrator are event roster records. Parents and leaders see progress linked to Scout profiles registered through their own accounts.
+Start without `DEMO_MODE`. Parent and leader accounts can sign up. Set a strong, private `ADMIN_SIGNUP_CODE` on the server to enable administrator registration. Administrators create counselor accounts from **Counselors** and share the username and password privately. Counselor usernames are case-insensitive. Administrators can change the name or username, reset the password, or delete an account. A password reset or deletion ends the counselor’s existing sessions. Deletion unassigns their classes and preserves class plans and Scout records.
+
+After upgrading from email-based counselor accounts, open **Counselors → Edit** for each row marked **Username required** and set a username. Counselors can then sign in with the username and their existing password, or with a new password if you reset it. Existing class assignments stay linked to the account. The old `COUNSELOR_SIGNUP_CODE` setting can be removed.
+
+An event is managed by its creator, and counselors can edit only their assigned classes. On-site participant records created by an administrator are event roster records. Parents and leaders see progress linked to Scout profiles registered through their own accounts.
 
 For a shared deployment, configure `TLS_CERT` and `TLS_KEY` with PEM file paths or deploy behind an HTTPS reverse proxy and set `SECURE_COOKIES=1`. The listener defaults to `127.0.0.1:3000`. Set `HOST` and `PORT` as needed. `DATA_DIR` can point to a private persistent directory for the centralized database. Trailhead encrypts database contents with AES-256-GCM and hashes passwords with scrypt. For a shared deployment, supply `DATA_KEY` as a managed secret of 64 hexadecimal characters. For local runs Trailhead creates a private key file alongside the database. Back up the database and keep a recoverable copy of its key separately.
 

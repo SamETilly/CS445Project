@@ -209,3 +209,6 @@ dialog #notifications { position: static; transform: none; width: 100%; margin: 
 .event-tools .segments { margin: 0; }
 .search { width: min(100%, 255px); }
 #notifications:empty { display: none; }
+.counselor-row { justify-content: space-between; }
+.counselor-row p { overflow-wrap: anywhere; }
+.counselor-row .row-actions { gap: 4px; }

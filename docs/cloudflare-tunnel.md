@@ -13,7 +13,7 @@ These steps assume your domain is active in Cloudflare and your existing tunnel 
    chmod 600 .env.tunnel
    ```
 
-3. Edit `.env.tunnel`. Keep `HOST=127.0.0.1`, `DEMO_MODE=0`, and `SECURE_COOKIES=1`. Set `DATA_DIR` to a persistent absolute path writable by the account running Trailhead. Run `openssl rand -hex 32` separately for the data key and each staff invitation code. Paste the three distinct values into their respective fields. Keep the data key backed up separately from the database. Keep the invitation codes private and share each only with the authorized staff who need it.
+3. Edit `.env.tunnel`. Keep `HOST=127.0.0.1`, `DEMO_MODE=0`, and `SECURE_COOKIES=1`. Set `DATA_DIR` to a persistent absolute path writable by the account running Trailhead. Run `openssl rand -hex 32` separately for the data key and the administrator invitation code. Paste the two distinct values into their respective fields. Keep the data key backed up separately from the database. Keep the administrator invitation code private. Create counselor accounts in the app after signing in as an administrator.
 4. Start the server and verify its origin endpoint in a second terminal.
 
    ```sh

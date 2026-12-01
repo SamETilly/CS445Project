@@ -88,7 +88,7 @@ const roleNav = () => {
   const common = [['overview', 'Overview', 'home'], ['events', 'Events', 'calendar']]
   if (model.user.role === 'parent') return [...common, ['scouts', 'My Scouts', 'users'], ['progress', 'Advancement', 'badge']]
   if (model.user.role === 'counselor') return [...common, ['classes', 'My Classes', 'book']]
-  return [...common, ['classes', 'Classes', 'book'], ['catalog', 'Badge Catalog', 'badge']]
+  return [...common, ['classes', 'Classes', 'book'], ['catalog', 'Badge Catalog', 'badge'], ['counselors', 'Counselors', 'users']]
 }
 
 function header(title, subtitle, actions = '') {
@@ -102,9 +102,10 @@ function auth() {
     <p>${signup ? 'Create your Scout event account to get started.' : 'Sign in to manage your Scouting activities.'}</p>
     <form id="auth-form">
     ${signup ? '<label>Full name<input name="name" autocomplete="name" required maxlength="250"></label>' : ''}
-    <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+    ${signup ? '<label>Email address<input name="email" type="email" autocomplete="email" required></label>' :
+      '<label>Email or username<input name="login" autocomplete="username" required></label>'}
     <label>Password<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} required></label>
-    ${signup ? '<label>Account type<select name="role" id="signup-role"><option value="parent">Parent / adult leader</option><option value="counselor">Counselor</option><option value="admin">Administrator</option></select></label><label id="invite-label" hidden>Staff invitation code<input name="code" type="password"></label>' : ''}
+    ${signup ? '<label>Account type<select name="role" id="signup-role"><option value="parent">Parent / adult leader</option><option value="admin">Administrator</option></select></label><label id="invite-label" hidden>Staff invitation code<input name="code" type="password"></label>' : ''}
     <button class="button primary" type="submit">${signup ? 'Create account' : 'Sign in'} ${icon('arrow', 16)}</button>
     </form>
     <p>${signup ? 'Already registered?' : 'New to Trailhead?'} <button class="text-button" data-do="auth-toggle">${signup ? 'Sign in' : 'Create an account'}</button></p>
@@ -274,7 +275,27 @@ function catalog() {
       <details><summary>View requirements</summary><ol>${badge.requirements.map(item => `<li>${esc(item.number)}. ${esc(item.text)}</li>`).join('')}</ol></details></article>`).join('')}</div>` : empty('Your badge catalog is empty', 'Import a badge before adding it to a class schedule.'))
 }
 
-const pageRenderers = { overview, events: eventsPage, event: eventDetail, classes: classesPage, class: classDetail, scouts: scoutsPage, progress: progressPage, catalog, help: helpPage }
+function counselorsPage() {
+  return header('Counselors', 'Create and manage counselor accounts.', button('New counselor', 'new-counselor', '', 'primary', 'plus')) +
+    (model.counselors.length ? `<div class="list">${model.counselors.map(account => `<div class="roster-row counselor-row"><div><strong>${esc(account.name)}</strong>
+      <p>${esc(account.username ?? (account.reserved ? 'Demo account' : 'Username required'))}</p></div>
+      ${account.reserved ? '' : `<div class="row-actions">${button('Edit', 'edit-counselor', account.id)}${button('Delete', 'delete-counselor', account.id, 'plain')}</div>`}</div>`).join('')}</div>` :
+      empty('No counselors yet', 'Create a counselor account before assigning them to a class.'))
+}
+
+function editCounselor(id) {
+  const account = byId(model.counselors, id)
+  openForm(account ? 'Edit counselor' : 'New counselor',
+    input('Name', 'name', account?.name) +
+    input('Username', 'username', account?.username, 'text', 'required minlength="3" maxlength="40" autocomplete="off"') +
+    input(account ? 'New password (optional)' : 'Password', 'password', '', 'password',
+      `minlength="12" maxlength="256" autocomplete="new-password" ${account ? '' : 'required'}`) +
+    `<p>${account ? 'Changing the password signs the counselor out of all devices.' : 'Share the username and password privately with the counselor.'}</p>`,
+    data => save(account ? 'counselor-update' : 'counselor-create', { id, ...Object.fromEntries(data) }),
+    account ? 'Save changes' : 'Create counselor')
+}
+
+const pageRenderers = { overview, events: eventsPage, event: eventDetail, classes: classesPage, class: classDetail, scouts: scoutsPage, progress: progressPage, catalog, counselors: counselorsPage, help: helpPage }
 function render() {
   if (!model) {
     app.innerHTML = auth()
@@ -310,8 +331,11 @@ function openForm(title, contents, submit, submitText = 'Save') {
 }
 
 dialog.addEventListener('close', () => {
+  if (dialog.open) return
   clearTimeout(classAutosaveTimer)
   if (notifications.parentNode === dialog) document.body.append(notifications)
+  dialog.replaceChildren()
+  formHandler = undefined
 })
 
 const input = (label, name, value = '', type = 'text', settings = 'required') =>
@@ -389,8 +413,9 @@ function help() {
     counselor: [['Manage a class', 'Open My Classes and choose an assigned class. Add registered Scouts from the event roster and edit the lesson plan.'],
       ['Record attendance and progress', 'Choose the attendance date. Mark Scouts individually or use Mark all present. Requirement checkboxes record completion separately. Complete for present Scouts applies one selected requirement to the Scouts marked present on that date.']],
     admin: [['Create an event and its classes', 'Use Events to create and publish an event. Import badge requirements into Badge Catalog, then add classes from the event. Set a capacity of at least ten, select requirements, and assign a counselor.'],
+      ['Manage counselor accounts', 'Open Counselors to create accounts, set usernames, reset passwords, or delete an account.'],
       ['Manage event rosters', 'Open an event roster to add or remove Scouts and record event attendance. Open a class to make on-site enrollment changes.']],
-    guest: [['Get an account', 'Create a parent or adult leader account to register Scouts. Staff need an invitation code from the organization operating Trailhead.']]
+    guest: [['Get an account', 'Create a parent or adult leader account to register Scouts. Administrators need an invitation code. Counselors receive a username and password from an administrator.']]
   }
   const relevant = { overview: '', events: 'Events', event: 'Event registration', classes: 'Class schedules', class: 'Class roster and requirements', scouts: 'Scout profiles', progress: 'Advancement', catalog: 'Badge catalog' }
   openForm('Help & support', `<div class="help-body">${model && relevant[page] ? `<p class="muted">Current screen · ${relevant[page]}</p>` : ''}
@@ -449,6 +474,14 @@ document.addEventListener('click', async event => {
     case 'class-detail': navigate('class', id); break
     case 'filter-events': eventFilter = id; render(); break
     case 'scout-progress': scoutFilter = id; navigate('progress'); break
+    case 'new-counselor':
+    case 'edit-counselor': editCounselor(id); break
+    case 'delete-counselor': {
+      const account = byId(model.counselors, id)
+      confirm('Delete counselor account', `Delete ${account.name}’s account and unassign their classes? Scout records and lesson plans will be kept.`,
+        'counselor-delete', { id }, 'Delete account')
+      break
+    }
     case 'add-scout':
       openForm('Add a Scout', input('Scout name', 'name'), data => save('scout', { name: data.get('name') }), 'Add Scout')
       break

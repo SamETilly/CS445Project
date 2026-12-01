@@ -69,7 +69,7 @@ export function dashboard(state, user) {
       count: state.enrollments.filter(row => row.classId === session.id).length
     })),
     scouts: scouts.map(({ id, name }) => ({ id, name })), registrations, enrollments,
-    counselors: user.role === 'admin' ? state.users.filter(item => item.role === 'counselor').map(({ id, name }) => ({ id, name })) : []
+    counselors: user.role === 'admin' ? state.users.filter(item => item.role === 'counselor').map(({ id, name, username, demo, demoManaged }) => ({ id, name, username, reserved: Boolean(demo && !demoManaged) })) : []
   }
 }
 

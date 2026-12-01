@@ -37,7 +37,7 @@ test('live accounts, scoped access, class changes, attendance, progress and pers
   async function start() {
     server = spawn(process.execPath, ['server.js'], {
       env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DEMO_MODE: '0', DATA_DIR: dir,
-        ADMIN_SIGNUP_CODE: 'test-admin', COUNSELOR_SIGNUP_CODE: 'test-counselor' }
+        ADMIN_SIGNUP_CODE: 'test-admin' }
     })
     const port = await new Promise((resolve, reject) => {
       server.stdout.on('data', data => {
@@ -74,7 +74,14 @@ test('live accounts, scoped access, class changes, attendance, progress and pers
   await admin('signup', signup('Event Admin', 'admin', 'wrong'), 403)
   await admin('signup', signup('Event Admin', 'admin', 'test-admin'))
   await secondAdmin('signup', signup('Other Admin', 'admin', 'test-admin'))
-  const { user: staff } = await counselor('signup', signup('Staff Counselor', 'counselor', 'test-counselor'))
+  await counselor('signup', signup('Staff Counselor', 'counselor', 'test-counselor'), 403)
+  const credentials = { name: 'Staff Counselor', username: 'staff.counselor', password: 'test-password-for-trailhead' }
+  const { dashboard: { counselors: [staff] } } = await action(admin, 'counselor-create', credentials)
+  await action(admin, 'counselor-create', { ...credentials, username: 'STAFF.COUNSELOR' }, 409)
+  await counselor('login', { login: 'staff.counselor@example.test', password: credentials.password }, 401)
+  const signedIn = await counselor('login', { login: 'STAFF.COUNSELOR', password: credentials.password })
+  assert.equal(signedIn.user.id, staff.id)
+  await action(counselor, 'counselor-delete', { id: staff.id }, 403)
   await parent('signup', signup('Parent One', 'parent'))
   await outsider('signup', signup('Parent Two', 'parent'))
   await parent('logout', {})
@@ -147,5 +154,21 @@ test('live accounts, scoped access, class changes, attendance, progress and pers
   server.kill()
   await once(server, 'exit')
   base = await start()
+  assert.ok((await parent('dashboard')).enrollments[0].progress[id])
+
+  const password = 'updated-counselor-password'
+  await action(admin, 'counselor-update', { id: staff.id, name: 'Updated Counselor', username: 'camp.counselor', password })
+  await counselor('dashboard', undefined, 401)
+  await counselor('login', { login: 'staff.counselor', password: credentials.password }, 401)
+  const updated = await counselor('login', { login: 'camp.counselor', password })
+  assert.equal(updated.user.name, 'Updated Counselor')
+  await action(parent, 'counselor-create', credentials, 403)
+  await action(admin, 'counselor-delete', { id: staff.id })
+  await counselor('dashboard', undefined, 401)
+  await counselor('login', { login: 'camp.counselor', password }, 401)
+  const adminView = await admin('dashboard')
+  assert.equal(adminView.counselors.length, 0)
+  assert.equal(adminView.classes.find(item => item.id === classId).counselor, null)
+  assert.equal(adminView.classes.find(item => item.id === classId).plan, 'Private lesson plan')
   assert.ok((await parent('dashboard')).enrollments[0].progress[id])
 })
