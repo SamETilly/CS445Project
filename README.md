@@ -32,3 +32,5 @@ Use **Badge Catalog → Import requirements** to copy the current numbered requi
 ### Validate
 
 Run `npm test` from the repository root. Tests exercise account permissions, the minimum capacity and schedule boundaries, registration and switching, attendance and advancement, and encrypted persistence across a restart.
+
+For a remote server with Cloudflare Tunnel, follow the [Cloudflare Tunnel deployment guide](docs/cloudflare-tunnel.md).
