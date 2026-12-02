@@ -103,7 +103,7 @@ async function handle(request, response) {
   try {
     const file = files.get(path)
     if (method === 'GET' && file) {
-      response.writeHead(200, { 'Content-Type': file.type })
+      response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'no-cache, max-age=0, must-revalidate' })
       return response.end(file.data)
     }
     if (method === 'GET' && path === '/api/health') return json(response, 200, { ok: true })
@@ -139,9 +139,10 @@ async function handle(request, response) {
             requireRule(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Enter a valid email address.')
             requireRule(password.length >= 12, 'Use a password with at least 12 characters.')
             requireRule(!current.users.some(item => item.email === email), 'This email is already in use.', 409)
-            const role = input.role || 'parent'
+            const role = input.role ?? 'parent'
             requireRule(role !== 'counselor', 'Ask an administrator to create your counselor account.', 403)
             requireRule(['parent', 'admin'].includes(role), 'Choose an account type.')
+            if (role === 'parent') requireRule(!input.code, 'Select Administrator to use an administrator invitation code.')
             if (role === 'admin') {
               const code = process.env.ADMIN_SIGNUP_CODE
               requireRule(code && typeof input.code === 'string' &&
@@ -184,7 +185,8 @@ async function handle(request, response) {
         }
         return mutate(current, user, action, input)
       })
-      return json(response, 200, { message: result, dashboard: dashboard(store.load(), user) })
+      const outcome = typeof result === 'string' ? { message: result } : result
+      return json(response, 200, { ...outcome, dashboard: dashboard(store.load(), user) })
     }
     return json(response, 404, { error: 'Page not found.' })
   } catch (error) {

@@ -21,6 +21,12 @@ In Windows PowerShell, set `$env:DEMO_MODE = '1'` before running `npm start`. Op
 - **Counselor** — Open an assigned class to manage its roster, edit its lesson plan, record daily attendance, and mark individual requirements. Mark all present or complete a selected requirement for Scouts present on the chosen date. The attendance date is shown in UTC.
 - **Administrator** — Create and publish an event, manage its roster, record event attendance, and enroll on-site participants. Import a merit badge, schedule it within the event, select its displayed requirements, and optionally assign a counselor. Drafts can be saved manually or edited with opt-in autosave. Publication requires a capacity of at least 10. Back-to-back classes are allowed.
 
+### Share Scout records
+
+Adding a profile under **My Scouts** keeps it private until you register the Scout for an event. Event administrators and assigned counselors can then see the roster. Parents can see the number enrolled and the class capacity, plus advancement and comments for Scouts linked to their own account.
+
+An administrator can register an existing Scout using **Register with code** on the event roster. The parent generates the code with **Share registration code** under **My Scouts**. If the administrator already added an on-site Scout, they can generate a **Parent link code** from that Scout’s roster row. The parent enters it under **My Scouts → Link a Scout** to connect the existing record, including class enrollments and progress. Share codes privately. They expire after 24 hours and can be used once.
+
 ### Run with real accounts
 
 Start without `DEMO_MODE`. Parent and leader accounts can sign up. Set a strong, private `ADMIN_SIGNUP_CODE` on the server to enable administrator registration. Administrators create counselor accounts from **Counselors** and share the username and password privately. Counselor usernames are case-insensitive. Administrators can change the name or username, reset the password, or delete an account. A password reset or deletion ends the counselor’s existing sessions. Deletion unassigns their classes and preserves class plans and Scout records.

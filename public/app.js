@@ -70,7 +70,7 @@ async function change(action, input, after) {
   try {
     const result = await api('action', { action, ...input })
     model = result.dashboard
-    if (after) after()
+    if (after) after(result)
     render()
     notify(result.message)
     return true
@@ -99,14 +99,14 @@ function auth() {
   const signup = authMode === 'signup'
   return `<main id="content" class="auth"><section class="auth-picture"><a class="brand" href="/">${icon('mountain', 29)} Trailhead</a><div><h1>Good things<br>start outdoors.</h1><p>Manage Scouting events, merit badge classes, and advancement in one place.</p></div></section>
     <section class="auth-content"><div><div class="auth-brand">${icon('mountain', 25)} Trailhead</div><h2>${signup ? 'Create an account' : 'Welcome to Trailhead'}</h2>
-    <p>${signup ? 'Create your Scout event account to get started.' : 'Sign in to manage your Scouting activities.'}</p>
+    <p>${signup ? 'Counselor accounts are created by an administrator under Counselors.' : 'Sign in to manage your Scouting activities.'}</p>
     <form id="auth-form">
     ${signup ? '<label>Full name<input name="name" autocomplete="name" required maxlength="250"></label>' : ''}
     ${signup ? '<label>Email address<input name="email" type="email" autocomplete="email" required></label>' :
       '<label>Email or username<input name="login" autocomplete="username" required></label>'}
     <label>Password<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} required></label>
-    ${signup ? '<label>Account type<select name="role" id="signup-role"><option value="parent">Parent / adult leader</option><option value="admin">Administrator</option></select></label><label id="invite-label" hidden>Staff invitation code<input name="code" type="password"></label>' : ''}
-    <button class="button primary" type="submit">${signup ? 'Create account' : 'Sign in'} ${icon('arrow', 16)}</button>
+    ${signup ? '<label>Account type<select name="role" id="signup-role"><option value="parent">Parent / adult leader</option><option value="admin">Administrator</option></select></label><label id="invite-label" hidden>Administrator invitation code<input name="code" type="password" disabled></label>' : ''}
+    <button class="button primary" type="submit">${signup ? '<span id="signup-label">Create parent / leader account</span>' : 'Sign in'} ${icon('arrow', 16)}</button>
     </form>
     <p>${signup ? 'Already registered?' : 'New to Trailhead?'} <button class="text-button" data-do="auth-toggle">${signup ? 'Sign in' : 'Create an account'}</button></p>
     ${demo ? `<div class="demo-links"><strong>Try the demo</strong><div>${Object.entries(roles).map(([role, name]) => button(name, 'demo', role)).join('')}</div></div>` : ''}
@@ -200,8 +200,8 @@ function eventDetail() {
     </section>
     <section><div class="section-heading"><div><h2>Class schedule</h2><p>Times are shown in your device’s time zone.</p></div>${event.manage ? button('Add class', 'new-class', event.id, 'primary', 'plus') : ''}</div>
     ${classes.length ? `<div class="cards">${classes.map(session => classCard(session, event)).join('')}</div>` : empty('No classes scheduled', 'Classes will appear here when available.')}</section>
-    ${event.manage ? `<section><div class="section-heading"><div><h2>Event roster</h2><p>Manage event registrations and attendance.</p></div>${button('Add participant', 'event-participant', event.id, 'secondary', 'plus')}</div>
-    ${rows.length ? `<div class="list">${rows.map(row => `<div class="roster-row"><strong>${esc(scoutName(row.scout))}</strong><label><input type="checkbox" data-record="event-attendance" data-id="${esc(row.scout)}" ${row.present ? 'checked' : ''}> Present</label>${button('Remove', 'remove-event-scout', row.scout, 'plain')}</div>`).join('')}</div>` : empty('No participants yet', 'Registered Scouts will appear here.')}</section>` : ''}`
+    ${event.manage ? `<section><div class="section-heading"><div><h2>Event roster</h2><p>Manage event registrations and attendance.</p></div><div class="row-actions">${button('Register with code', 'event-participant-code', event.id)}${button('Add participant', 'event-participant', event.id, 'secondary', 'plus')}</div></div>
+    ${rows.length ? `<div class="list">${rows.map(row => `<div class="roster-row"><strong>${esc(scoutName(row.scout))}</strong><label><input type="checkbox" data-record="event-attendance" data-id="${esc(row.scout)}" ${row.present ? 'checked' : ''}> Present</label><div class="row-actions">${byId(model.scouts, row.scout)?.linked ? '' : button('Parent link code', 'parent-link-code', row.scout, 'secondary')}${button('Remove', 'remove-event-scout', row.scout, 'plain')}</div></div>`).join('')}</div>` : empty('No participants yet', 'Registered Scouts will appear here.')}</section>` : ''}`
 }
 
 function classesPage() {
@@ -249,8 +249,8 @@ function staffPanel(session, requirements, enrolled) {
 }
 
 function scoutsPage() {
-  return header('My Scouts', 'Manage the Scouts you register and follow.', button('Add Scout', 'add-scout', '', 'primary', 'plus')) +
-    (model.scouts.length ? `<div class="cards">${model.scouts.map(scout => `<article class="class-card"><div class="avatar">${esc(initials(scout.name))}</div><h3>${esc(scout.name)}</h3><p>${model.registrations.filter(row => row.scout === scout.id).length} event registrations</p>${button('View advancement', 'scout-progress', scout.id, 'secondary', 'arrow')}</article>`).join('')}</div>` : empty('No Scouts added', 'Add a Scout to register for events and view their progress.'))
+  return header('My Scouts', 'Register your Scouts through Events to share them with event staff.', `<div class="row-actions">${button('Link a Scout', 'link-scout')}${button('Add Scout', 'add-scout', '', 'primary', 'plus')}</div>`) +
+    (model.scouts.length ? `<div class="cards">${model.scouts.map(scout => `<article class="class-card"><div class="avatar">${esc(initials(scout.name))}</div><h3>${esc(scout.name)}</h3><p>${model.registrations.filter(row => row.scout === scout.id).length} event registrations</p><div class="row-actions">${button('View advancement', 'scout-progress', scout.id, 'secondary', 'arrow')}${button('Share registration code', 'scout-registration-code', scout.id, 'plain')}</div></article>`).join('')}</div>` : empty('No Scouts added', 'Add a Scout to register for events and view their progress.'))
 }
 
 function progressPage() {
@@ -482,8 +482,28 @@ document.addEventListener('click', async event => {
         'counselor-delete', { id }, 'Delete account')
       break
     }
+    case 'link-scout':
+      openForm('Link a Scout', '<p>Enter the one-time parent link code from the event administrator.</p>' + input('Scout code', 'code'),
+        data => save('scout-link', { code: data.get('code') }), 'Link Scout')
+      break
+    case 'event-participant-code':
+      openForm('Register with code', '<p>Enter the one-time registration code from the Scout’s parent or leader.</p>' + input('Scout code', 'code'),
+        data => save('event-register-with-code', { event: id, code: data.get('code') }), 'Register Scout')
+      break
+    case 'parent-link-code':
+    case 'scout-registration-code': {
+      const forParent = action === 'parent-link-code'
+      const recipient = forParent ? 'the Scout’s parent or leader' : 'the event administrator'
+      openForm('Create a one-time Scout code', `<p>Share this code privately with ${recipient}. It expires after 24 hours.</p>`,
+        () => change('scout-access-code', { scout: id, ...(forParent ? { event: currentId } : {}) }, result => {
+          openForm(forParent ? 'Parent link code' : 'Registration code',
+            `<p>Share this one-time code privately with ${recipient}.</p><p><code>${esc(result.code)}</code></p>`)
+        }), 'Create code')
+      break
+    }
     case 'add-scout':
-      openForm('Add a Scout', input('Scout name', 'name'), data => save('scout', { name: data.get('name') }), 'Add Scout')
+      openForm('Add a Scout', '<p>After adding a Scout, register them under Events to share their name with event staff.</p>' +
+        input('Scout name', 'name'), data => save('scout', { name: data.get('name') }), 'Add Scout')
       break
     case 'add-badge':
       openForm('Import badge requirements', '<p>Copy the current requirements from the official merit badge page. Use one line per requirement or subrequirement.</p>' +
@@ -572,7 +592,12 @@ document.addEventListener('input', event => {
 document.addEventListener('change', async event => {
   const target = event.target
   if (target.id === 'signup-role') {
-    document.querySelector('#invite-label').hidden = target.value === 'parent'
+    const admin = target.value === 'admin'
+    const invitation = document.querySelector('#invite-label')
+    invitation.hidden = !admin
+    invitation.querySelector('input').disabled = !admin
+    invitation.querySelector('input').required = admin
+    document.querySelector('#signup-label').textContent = admin ? 'Create administrator account' : 'Create parent / leader account'
     return
   }
   if (target.id === 'scout-filter') { scoutFilter = target.value; render(); return }

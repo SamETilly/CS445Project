@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { eventPhase, registrationError, validCapacity, overlaps } from './rules.js'
 
 export function requireRule(condition, message, status = 400) {
@@ -22,7 +22,31 @@ const find = (list, id) => list.find(item => item.id === id)
 const eventAdmin = (user, event) => user.role === 'admin' && event.owner === user.id
 const classStaff = (user, event, session) => eventAdmin(user, event) || (user.role === 'counselor' && session.counselor === user.id)
 const pair = (row, scout, id, key) => row.scout === scout && row[key] === id
-const ownsScout = (user, scout) => user.role === 'parent' && scout.owner === user.id
+const ownsScout = (user, scout) => user.role === 'parent' && scout?.owner === user.id
+const hashScoutCode = code => createHash('sha256').update(code).digest('hex')
+
+function scoutAccessCode(state, user, input) {
+  const scout = find(state.scouts, input.scout)
+  requireRule(scout, 'Scout not found.', 404)
+  if (!ownsScout(user, scout)) {
+    const event = eventFor(state, input.event)
+    adminOnly(user, event)
+    requireRule(!scout.owner && state.registrations.some(row => pair(row, scout.id, event.id, 'event')),
+      'Only unlinked Scouts on this event roster can receive a parent link code.', 403)
+  }
+  const code = randomBytes(16).toString('hex')
+  scout.access = { hash: hashScoutCode(code), expires: Date.now() + 86400_000 }
+  return { message: 'One-time code created.', code }
+}
+
+function scoutByCode(state, input) {
+  const code = typeof input.code === 'string' ? input.code.trim().toLowerCase() : ''
+  requireRule(/^[a-f0-9]{32}$/.test(code), 'Enter the 32-character Scout code.')
+  const hash = hashScoutCode(code)
+  const scout = state.scouts.find(item => item.access?.hash === hash && item.access.expires > Date.now())
+  requireRule(scout, 'This Scout code is invalid, expired, or already used.', 404)
+  return scout
+}
 
 function eventFor(state, id) {
   const event = find(state.events, id)
@@ -68,12 +92,30 @@ export function dashboard(state, user) {
       plan: classStaff(user, find(events, session.event), session) ? session.plan : undefined,
       count: state.enrollments.filter(row => row.classId === session.id).length
     })),
-    scouts: scouts.map(({ id, name }) => ({ id, name })), registrations, enrollments,
+    scouts: scouts.map(({ id, name, owner }) => ({ id, name, ...(user.role === 'admin' ? { linked: Boolean(owner) } : {}) })), registrations, enrollments,
     counselors: user.role === 'admin' ? state.users.filter(item => item.role === 'counselor').map(({ id, name, username, demo, demoManaged }) => ({ id, name, username, reserved: Boolean(demo && !demoManaged) })) : []
   }
 }
 
 export function mutate(state, user, action, input) {
+  if (action === 'scout-access-code') return scoutAccessCode(state, user, input)
+  if (action === 'scout-link') {
+    requireRule(user.role === 'parent', 'A parent or leader account is required.', 403)
+    const scout = scoutByCode(state, input)
+    requireRule(!scout.owner, 'Use a link code issued by the event administrator.', 403)
+    scout.owner = user.id
+    delete scout.access
+    return `${scout.name} is now linked to your account.`
+  }
+  if (action === 'event-register-with-code') {
+    const event = eventFor(state, input.event)
+    adminOnly(user, event)
+    const scout = scoutByCode(state, input)
+    requireRule(scout.owner, 'Use a registration code issued by the Scout’s parent or leader.', 403)
+    const message = mutate(state, user, 'event-register', { event: event.id, scout: scout.id })
+    delete scout.access
+    return message
+  }
   if (action === 'scout') {
     requireRule(user.role === 'parent', 'A parent or leader account is required.', 403)
     state.scouts.push({ id: randomUUID(), owner: user.id, name: field(input.name, 'Scout name') })
