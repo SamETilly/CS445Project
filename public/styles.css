@@ -59,7 +59,7 @@ footer { display: flex; gap: 12px; padding: 16px 36px; margin-top: auto; border-
 footer span { color: var(--muted); font-weight: 400; }
 .page-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .page-heading p, .section-heading p { margin-top: 6px; font-size: .92rem; }
-.hero { position: relative; display: flex; align-items: center; min-height: 292px; border-radius: 15px; overflow: hidden; color: white; background: linear-gradient(90deg, #10291fec 0%, #142c21a6 52%, #172e2624 100%), url('/camp.webp') center 60% / cover; padding: 32px 34px; }
+.hero { position: relative; display: flex; align-items: center; min-height: 292px; border-radius: 15px; overflow: hidden; color: white; background: linear-gradient(90deg, #10291fec 0%, #142c21a6 52%, #172e2624 100%), url('/login-sunset.jpg') center 60% / cover; padding: 32px 34px; }
 .hero-label { width: fit-content; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid #ffffff48; border-radius: 20px; background: #0f302a85; color: #ffdb98; font-size: .66rem; font-weight: 750; letter-spacing: .12em; }
 .hero-label i { width: 6px; height: 6px; border-radius: 50%; background: #efba63; }
 .hero h2 { margin: 12px 0 14px; font-size: clamp(2rem, 4vw, 3.55rem); line-height: 1.06; }
@@ -198,8 +198,8 @@ dialog #notifications { position: static; transform: none; width: 100%; margin: 
   .event-row > svg { display: none; }
   .panel, .class-card { padding: 13px; }
   .auth { display: block; }
-  .auth-picture { display: none; }
-  .auth-brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; margin-bottom: 22px; }
+  .auth-picture { min-height: 150px; background-position: center 44%; }
+  .auth-picture > div { display: none; }
 }
 @media (max-width: 420px) {
   .cards, .form-grid { grid-template-columns: 1fr; }
