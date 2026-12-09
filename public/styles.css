@@ -154,7 +154,7 @@ dialog #notifications { position: static; transform: none; width: 100%; margin: 
 .banner.error { color: #7c241c; background: #fff1ed; border-color: #da9a90; }
 .banner button { background: transparent; border: 0; font-size: 1.2rem; }
 .auth { display: grid; min-height: 100dvh; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.auth-picture { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding: clamp(25px, 5vw, 65px); background: linear-gradient(#142b21aa, #11291ce8), url('/camp.webp') center / cover; color: white; }
+.auth-picture { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding: clamp(25px, 5vw, 65px); background: linear-gradient(#142b21aa, #11291ce8), url('/login-sunset.jpg') center / cover; color: white; }
 .auth-picture h1 { font-size: clamp(2.8rem, 7vw, 6rem); }
 .auth-picture p { margin-top: 16px; max-width: 360px; color: #e8ede5; }
 .auth-content { display: grid; place-items: center; padding: 30px 20px; }
