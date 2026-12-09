@@ -59,7 +59,7 @@ footer { display: flex; gap: 12px; padding: 16px 36px; margin-top: auto; border-
 footer span { color: var(--muted); font-weight: 400; }
 .page-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .page-heading p, .section-heading p { margin-top: 6px; font-size: .92rem; }
-.hero { position: relative; display: flex; align-items: center; min-height: 292px; border-radius: 15px; overflow: hidden; color: white; background: linear-gradient(90deg, #10291fec 0%, #142c21a6 52%, #172e2624 100%), url('/login-sunset.jpg') center 60% / cover; padding: 32px 34px; }
+.hero { position: relative; display: flex; align-items: center; min-height: 292px; border-radius: 15px; overflow: hidden; color: white; background: linear-gradient(90deg, #000b 0%, #0007 52%, transparent 100%), url('/login-sunset.jpg') center 60% / cover; padding: 32px 34px; }
 .hero-label { width: fit-content; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid #ffffff48; border-radius: 20px; background: #0f302a85; color: #ffdb98; font-size: .66rem; font-weight: 750; letter-spacing: .12em; }
 .hero-label i { width: 6px; height: 6px; border-radius: 50%; background: #efba63; }
 .hero h2 { margin: 12px 0 14px; font-size: clamp(2rem, 4vw, 3.55rem); line-height: 1.06; }
@@ -154,7 +154,7 @@ dialog #notifications { position: static; transform: none; width: 100%; margin: 
 .banner.error { color: #7c241c; background: #fff1ed; border-color: #da9a90; }
 .banner button { background: transparent; border: 0; font-size: 1.2rem; }
 .auth { display: grid; min-height: 100dvh; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.auth-picture { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding: clamp(25px, 5vw, 65px); background: linear-gradient(#142b21aa, #11291ce8), url('/login-sunset.jpg') center / cover; color: white; }
+.auth-picture { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding: clamp(25px, 5vw, 65px); background: linear-gradient(#0003, #0008), url('/login-sunset.jpg') center / cover; color: white; }
 .auth-picture h1 { font-size: clamp(2.8rem, 7vw, 6rem); }
 .auth-picture p { margin-top: 16px; max-width: 360px; color: #e8ede5; }
 .auth-content { display: grid; place-items: center; padding: 30px 20px; }
